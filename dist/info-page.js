@@ -1,6 +1,6 @@
-import {DDA_SOURCE} from './code-targets.js?v=20261124-ebd1';
-import {seasonalDatasetText} from './hybrid-learning.js?v=20261124-ebd1';
-import {NAME_LANGUAGES,languageLabel} from './name-languages.js?v=20261124-ebd1';
+import {DDA_SOURCE} from './code-targets.js?v=20261209-scicode1';
+import {seasonalDatasetText} from './hybrid-learning.js?v=20261209-scicode1';
+import {NAME_LANGUAGES,languageLabel} from './name-languages.js?v=20261209-scicode1';
 
 export const INFO_REVIEWED='2026-11-24';
 export const SOURCE_TITLES_EN=Object.freeze({

@@ -1,11 +1,11 @@
 // Code systems are learning targets, not name languages.
 export const DDA_SOURCE='https://www.dda-web.de/monitoring/mhb/artkuerzel';
-export const isCodeTarget=target=>target==='code'||target==='dda';
+export const isCodeTarget=target=>target==='code'||target==='dda'||target==='scientific-code';
 export const codeTarget=settings=>settings.codeSystem==='dda'?'dda':'code';
 export const learningTargets=settings=>settings.target==='mixed'?[settings.nameLanguage,codeTarget(settings)]:[settings.target==='code'?codeTarget(settings):settings.target];
-export const codeLabel=(target,english=false)=>target==='dda'?(english?'DDA abbreviations':'DDA-Artkürzel'):(english?'eBird entry codes':'eBird-Kurzcodes');
+export const codeLabel=(target,english=false)=>target==='scientific-code'?(english?'Scientific abbreviations':'Wissenschaftliche Kürzel'):target==='dda'?(english?'DDA abbreviations':'DDA-Artkürzel'):(english?'eBird entry codes':'eBird-Kurzcodes');
 export const normalizeCode=value=>String(value??'').normalize('NFKC').trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
-export const codeAnswers=(species,target)=>target==='dda'?(species.dda?[species.dda.code]:[]):species.codes||[];
+export const codeAnswers=(species,target)=>target==='dda'?(species.dda?[species.dda.code]:[]):target==='scientific-code'?(species.scientificCodes||[]):species.codes||[];
 export function validDdaEntry(entry){
  return !!entry&&typeof entry==='object'&&!Array.isArray(entry)&&Number.isSafeInteger(entry.sourceId)&&entry.sourceId>0&&typeof entry.name==='string'&&entry.name.length>0&&entry.name.length<=300&&typeof entry.scientificName==='string'&&entry.scientificName.length>0&&entry.scientificName.length<=300&&typeof entry.code==='string'&&/^[A-ZÄÖÜ][a-zäöüß]{0,2}$/.test(entry.code)&&!!entry.scope&&typeof entry.scope==='object'&&!Array.isArray(entry.scope)&&Object.keys(entry.scope).every(k=>['de','en'].includes(k)&&typeof entry.scope[k]==='string'&&entry.scope[k].length<=1000);
 }

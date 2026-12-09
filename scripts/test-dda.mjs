@@ -3,7 +3,7 @@ import {questionReasonText} from '../dist/progress-copy.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {DDA_SOURCE,isCodeTarget,codeTarget,learningTargets,codeLabel,validDdaEntry,validateDdaData,ddaDefinition,reconcileDdaRecords,studySpecies} from '../dist/code-targets.js';
+import {DDA_SOURCE,isCodeTarget,codeTarget,learningTargets,codeLabel,codeAnswers,validDdaEntry,validateDdaData,ddaDefinition,reconcileDdaRecords,studySpecies} from '../dist/code-targets.js';
 import {accepts,matches,answerSpecies,normalize} from '../dist/logic.js';
 import {hasLanguagePair,targetName,primaryName,acceptedNames,languageLabel} from '../dist/name-languages.js';
 import {searchLookup} from '../dist/lookup-search.js';
@@ -36,10 +36,13 @@ assert.throws(()=>validateDdaData({...data,meta:{...data.meta,fetchedAt:'invalid
 const settings={target:'mixed',nameLanguage:'en',sourceLanguage:'de',codeSystem:'dda',method:'text'};
 assert.deepEqual(learningTargets(settings),['en','dda']);assert.deepEqual(learningTargets({...settings,target:'code'}),['dda']);
 assert.deepEqual(learningTargets({...settings,codeSystem:undefined}),['en','code']);
+assert.deepEqual(learningTargets({...settings,target:'scientific-code'}),['scientific-code']);
 const units=[{id:blackbird.id,t:'dda'}];
 let records={[blackbird.id+':code']:gradeRecord(undefined,'de','text',{correct:true,now:1000})};
 const plan=dailyLearningPlan({birds:[blackbird,absent],settings:{...settings,target:'code'},selection:{pool:[blackbird,absent],hybrid:{additions:[]}},records,ledger:null,now:2000,random:()=>0});
 assert.equal(plan.queue.length,1);assert.equal(plan.queue[0].t,'dda');assert(plan.queue[0].introduce);
+const scientificPlan=dailyLearningPlan({birds:[blackbird],settings:{...settings,target:'scientific-code'},selection:{pool:[blackbird],hybrid:{additions:[]}},records,ledger:null,now:2000,random:()=>0});
+assert.equal(scientificPlan.queue.length,1);assert.equal(scientificPlan.queue[0].t,'scientific-code');assert(scientificPlan.queue[0].introduce);
 for(const method of ['text','flash','think','mc']){
  const queue=practiceQueue({units,records,source:'de',method});assert.equal(queue[0].t,'dda');assert(queue[0].introduce);
 }
@@ -53,16 +56,22 @@ const backup=inspectBackup({app:'BirdNames DE',version:3,records,savedSpecies:[]
 const item={id:blackbird.id,t:'dda',retry:0,dda:structuredClone(blackbird.dda)};
 const round={version:2,queue:[item],index:0,method:'text',sourceLanguage:'de',nameLanguage:'en',answered:0,correct:0,firstAnswered:0,firstCorrect:0,done:false,paused:true,hint:false};
 assert(validateLesson(round,ids));assert(!validateLesson({...round,queue:[{...item,dda:null}]},ids));
+assert(validateLesson({...round,queue:[{id:blackbird.id,t:'scientific-code',retry:0}]},ids));
 assert.equal(targetName(studySpecies([revised],item),'dda'),'A');
 // The production markup keeps reference codes separate from each answer system.
 const source=readFileSync('dist/app.js','utf8');
+assert(source.includes("opt('scientific-code',english?'Scientific abbreviations':'Wissenschaftliche Kürzel'"));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ctx={birds,DDA_SOURCE,isCodeTarget,codeLabel,normalize,primaryName,acceptedNames,languageLabel,scientificNameAliases,esc,english:false,t:x=>x,renderScientificName:()=>'',nameOrigins:null,ebirdLink:()=>''};
+const ctx={birds,DDA_SOURCE,isCodeTarget,codeLabel,codeAnswers,normalize,primaryName,acceptedNames,languageLabel,scientificNameAliases,esc,english:false,t:x=>x,renderScientificName:()=>'',nameOrigins:null,ebirdLink:()=>''};
 vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('function scientificNameMarkup('),source.indexOf('function lookupNameList(')),ctx);
 for(const english of [false,true]){
  ctx.english=english;
  for(const [bird,expectedOrigins] of [[blackbird,['scientific','common','banding','dda']],[swan,['scientific','banding','dda']],[birds.find(b=>b.de==='Felsentaube'),['scientific','common','banding','dda']]]){
   const dda=ctx.nameAnswerMarkup(bird,'dda'),ebird=ctx.nameAnswerMarkup(bird,'code'),reference=ctx.codeGroups(bird);
+  const scientific=ctx.nameAnswerMarkup(bird,'scientific-code');
+  assert(scientific.includes(english?'aria-label="Scientific abbreviations"':'aria-label="Wissenschaftliche Kürzel"'));
+  for(const code of bird.scientificCodes||[])assert(scientific.includes(esc(code)));
+  for(const code of bird.codes.filter(code=>!bird.scientificCodes?.includes(code)))assert(!scientific.includes(`<span data-name-content>${esc(code)}</span>`));
   assert(dda.includes(esc(bird.dda.code)));assert(!dda.includes(DDA_SOURCE));assert(!reference.includes(DDA_SOURCE));assert(!dda.includes(bird.codes[0]));assert(!ebird.includes('code-dda'));assert(reference.includes('code-dda'));
   for(const compact of [false,true]){
    const card=ctx.codeGroups(bird,false,compact);
